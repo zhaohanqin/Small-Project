@@ -119,12 +119,17 @@ class CircumferenceCalculator:
         
         # 分段数量输入
         ttk.Label(right_frame, text="分段数量:").pack(anchor='w')
-        self.segment_count = ttk.Entry(right_frame, width=10)
+        self.segment_count = ttk.Spinbox(right_frame, from_=1, to=10000, increment=1, width=10)
+        self.segment_count.set(1)
         self.segment_count.pack(anchor='w', pady=(5, 15))
         
         # 分段计算按钮
-        segment_button = ttk.Button(right_frame, text="计算分段", command=self.calculate_segment)
-        segment_button.pack(fill='x', pady=(0, 15))
+        self.segment_button = ttk.Button(right_frame, text="计算分段", command=self.calculate_segment)
+        self.segment_button.pack(fill='x', pady=(0, 10))
+        
+        # 清空当前类型记录按钮
+        self.clear_button = ttk.Button(right_frame, text="清空该类型记录", command=self.clear_segment_records)
+        self.clear_button.pack(fill='x', pady=(0, 15))
         
         # 分段结果显示
         segment_result_frame = ttk.LabelFrame(right_frame, text="分段结果", padding=10)
@@ -150,11 +155,24 @@ class CircumferenceCalculator:
         self.segment_listbox.delete(0, tk.END)
         
         if self.segment_type.get() == "circle":
-            for i, (key, circumference) in enumerate(self.circle_circumferences.items()):
+            records = list(self.circle_circumferences.items())
+            for i, (key, circumference) in enumerate(records):
                 self.segment_listbox.insert(tk.END, f"圆{i+1}: {self.meters_to_cm(circumference):.2f}公分")
         else:
-            for i, (key, circumference) in enumerate(self.ellipse_circumferences.items()):
+            records = list(self.ellipse_circumferences.items())
+            for i, (key, circumference) in enumerate(records):
                 self.segment_listbox.insert(tk.END, f"椭圆{i+1}: {self.meters_to_cm(circumference):.2f}公分")
+        
+        # 根据是否有记录控制列表和按钮的状态
+        if len(records) == 0:
+            self.segment_listbox.insert(tk.END, "暂无记录")
+            self.segment_listbox.config(state=tk.DISABLED)
+            self.segment_button.state(["disabled"]) 
+            self.clear_button.state(["disabled"]) 
+        else:
+            self.segment_listbox.config(state=tk.NORMAL)
+            self.segment_button.state(["!disabled"]) 
+            self.clear_button.state(["!disabled"]) 
     
     def calculate_circumference(self):
         """计算周长"""
@@ -249,6 +267,21 @@ class CircumferenceCalculator:
             messagebox.showerror("错误", "请输入有效的数字")
         except KeyError:
             messagebox.showerror("错误", "选择的图形不存在")
+    
+    def clear_segment_records(self):
+        """清空当前分段类型的记录，并重置计数器"""
+        current_type = self.segment_type.get()
+        type_text = "圆" if current_type == "circle" else "椭圆"
+        if not messagebox.askyesno("确认", f"确定要清空所有{type_text}记录吗？此操作不可撤销。"):
+            return
+        if current_type == "circle":
+            self.circle_circumferences.clear()
+            self.circle_count = 0
+        else:
+            self.ellipse_circumferences.clear()
+            self.ellipse_count = 0
+        self.update_segment_list()
+        self.segment_result_text.delete(1.0, tk.END)
 
 def main():
     root = tk.Tk()
